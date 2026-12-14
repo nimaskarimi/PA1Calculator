@@ -1,0 +1,48 @@
+// Precedence, lowest to highest:
+//   ;;  <  binders (\ let letrec if)  <  == <=  <  + -  <  *  <  unary -
+//   <  application  <  : (cons, right-assoc)  <  atoms (hd tl fix take a cons operand)
+// Comments start with //.
+
+start: expr (";;" expr)*
+
+?expr: "\\" NAME "." expr                       -> lam
+     | "let" NAME "=" expr "in" expr            -> let_
+     | "letrec" NAME "=" expr "in" expr         -> letrec_
+     | "if" cmp "then" expr "else" expr         -> if_
+     | cmp
+
+?cmp: cmp "==" add                              -> eq
+    | cmp "<=" add                              -> leq
+    | add
+
+?add: add "+" mul                               -> plus
+    | add "-" mul                               -> minus
+    | mul
+
+?mul: mul "*" unary                             -> times
+    | unary
+
+?unary: "-" unary                               -> neg
+      | app
+
+?app: app cons_                                 -> apply
+    | cons_
+
+?cons_: atom ":" cons_                          -> cons
+      | atom
+
+?atom: NUMBER                                   -> num
+     | NAME                                     -> var
+     | "#"                                      -> nil
+     | "(" expr ")"
+     | "hd" cons_                               -> hd
+     | "tl" cons_                               -> tl
+     | "fix" cons_                              -> fix
+
+NAME: /[a-zA-Z_][a-zA-Z0-9_']*/
+NUMBER: /[0-9]+(\.[0-9]+)?/
+COMMENT: /\/\/[^\n]*/
+
+%import common.WS
+%ignore WS
+%ignore COMMENT
